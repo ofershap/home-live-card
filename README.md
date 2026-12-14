@@ -1,10 +1,12 @@
 # Home Live Card
 
+[עברית ומדריך התקנה](README.he.md) · [Contributing](CONTRIBUTING.md)
+
 A full-screen dashboard card for Home Assistant: house picture with live figures,
 rooms with photo backgrounds, a thermostat dial with a curved scale, light rulers,
 energy and security views. Built for wall tablets and phones.
 
-> Status: early preview (v0.9). English and German; the language follows your Home Assistant profile.
+The card follows your Home Assistant profile language (Hebrew, English or German), or you can set `language` per card. Hebrew mirrors the card and its editor; user-configured entity and room names stay as entered.
 
 ![Demo: liquid palette with glass drops](docs/liquid-demo.gif)
 

@@ -161,7 +161,9 @@ const M = {
   },
   _lqDrop() {
     const main = this._appEl.querySelector(".main");
-    if (this._c.liquid_drop === false || !main) { if (this._lqD) this._lqD.el.remove(); return; }
+    // The decorative, draggable layer can physically cover room actions on narrow RTL layouts.
+    const compactRTL = this.dir === "rtl" && this.clientWidth < 900;
+    if (this._c.liquid_drop === false || compactRTL || !main) { if (this._lqD) this._lqD.el.remove(); return; }
     if (!this._lqD) this._lqDInit();
     const D = this._lqD, H = this._lqHost(); if (D.el.parentElement !== main) { main.prepend(D.el); D.w = 0; }
     const cs = getComputedStyle(main); D.el.style.marginLeft = `-${cs.paddingLeft}`; D.el.style.marginRight = `-${cs.paddingRight}`;

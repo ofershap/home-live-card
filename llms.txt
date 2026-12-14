@@ -1,0 +1,8 @@
+# Home Live Card in Hebrew
+
+A right-to-left Hebrew adaptation of the Home Live Card custom dashboard card for Home Assistant, with English and German still available.
+
+- [Hebrew overview](README.he.md)
+- [Installation and rollback](docs/HEBREW-INSTALL.md)
+- [Synthetic visual regression](qa/README.md)
+- [Upstream Home Live Card](https://github.com/RomanM78/home-live-card)
