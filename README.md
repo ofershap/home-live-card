@@ -1,141 +1,111 @@
-# Home Live Card
+<div dir="rtl" lang="he" markdown="1">
 
-[עברית ומדריך התקנה](README.he.md) · [Contributing](CONTRIBUTING.md)
+# הבית החכם שלך, בעברית
 
-A full-screen dashboard card for Home Assistant: house picture with live figures,
-rooms with photo backgrounds, a thermostat dial with a curved scale, light rulers,
-energy and security views. Built for wall tablets and phones.
+רוצה לראות מה קורה בבית בלי לדלג בין מסכים? **Home Live Card בעברית** מרכז את החדרים, התאורה, המיזוג וצריכת החשמל בכרטיס אחד ל־Home Assistant. גם לוח הבקרה וגם העורך מסודרים מימין לשמאל. לא צריך לצלם את הבית: הכרטיס יכול להציג איורים לפי סוג החדר.
 
-The card follows your Home Assistant profile language (Hebrew, English or German), or you can set `language` per card. Hebrew mirrors the card and its editor; user-configured entity and room names stay as entered.
+[התקנה](#התקנה) · [דוגמאות](#דוגמאות) · [גלריית מסכים](#גלריית-מסכים) · [English](#english)
 
-![Demo: liquid palette with glass drops](docs/liquid-demo.gif)
+![סקירת הבית בעברית במחשב: חדרים, מזג אוויר, תאורה, מיזוג ואנרגיה](docs/he/overview-desktop.webp)
 
-![Overview](docs/overview.webp)
+כל הצילומים בדף הם של הכרטיס שרץ עם נתוני דמה. שמות של חדרים, מכשירים ושירים מגיעים מההגדרות ונשארים כפי שנכתבו.
 
-![Demo: default palette](docs/demo.gif)
+## התקנה
 
-Second colour scheme, `palette: graphite`:
+פתח את [מדריך ההתקנה והחזרה לגרסה הקודמת](docs/HEBREW-INSTALL.md). להורדה ידנית: פתח את [קובץ הכרטיס](dist/home-live-card.js) ובחר **Download raw file**. שמור אותו ב־`/config/www/`, רשום אותו כמשאב מסוג **JavaScript Module** והוסף את `custom:home-live-card` לתצוגת **Panel**.
 
-![Overview, graphite](docs/overview-graphite.webp)
+בחנות של Home Assistant, בחר **Add from link** והוסף את כתובת [הפורק הזה](https://github.com/ofershap/home-live-card), לא את הרשומה של RomanM78. הדבר דורש חיבור GitHub. הגרסה מהענף הראשי מופיעה כמזהה commit כל עוד אין Release נפרד.
 
-`palette: neon` – a coastal city at sunset behind glass cards, neon headings and chrome numbers.
-It always uses the night look. The upper part of the overview stays free so the picture shows.
+**כבר מותקן הכרטיס המקורי?** אל תטען את שתי הגרסאות יחד. המשאב משותף ללוחות, ולכן לוח חדש באותה מערכת לא מבודד אותן. אם חשוב שהלוח הקיים לא ישתנה, בדוק קודם במופע נפרד של Home Assistant.
 
-| Neon, tablet | Neon, phone |
-|---|---|
-| ![Overview, neon](docs/overview-neon.webp) | ![Phone, neon](docs/phone-neon.webp) |
+## דוגמאות
 
-New in 0.7: `palette: glass` – light frosted-glass cards on a soft pastel wallpaper, white type and
-the Inter font. It switches to a dusk wallpaper at night by itself.
-Since 0.8 it uses large rounded tiles: status chips under the greeting, white light tiles
-with a glowing bulb when on, a coloured thermostat arc, a device list and round scene buttons.
-Since 0.8.1 rooms, light and thermostat controls, security, energy and the detail pages follow the same style.
+### חדר אחד בלי מכשירים ובלי תמונות
 
-| Glass, day | Glass, night | Glass, phone |
-|---|---|---|
-| ![Overview, glass](docs/overview-glass.webp) | ![Overview, glass, night](docs/overview-glass-night.webp) | ![Phone, glass](docs/phone-glass.webp) |
+התחל כאן כדי לוודא שהכרטיס מציג סלון בעברית. לא צריך להתאים מזהי ישויות לדוגמה הזאת.
 
-New in 0.9: `palette: liquid` – the glass layout with real refraction: the edges of every tile bend the
-picture behind them like a lens. There is always a picture behind the glass: your `background_image`,
-otherwise your house picture (`overview.hero_day` / `hero_night` / `hero_image`), otherwise a bundled default
-picture. Two glass drops sit on every page; the larger one shows the value of the page (home consumption,
-room temperature, open windows and doors, self-sufficiency). Drag or flick them, pull them together and they
-merge; they stay where you leave them. Tiles give way when pressed and spring back, and switched-on devices
-glow in a tinted glass colour.
-
-![Liquid palette in motion](docs/liquid-promo.webp)
-
-| Liquid, day | Liquid, night | Liquid, phone |
-|---|---|---|
-| ![Overview, liquid](docs/overview-liquid.webp) | ![Overview, liquid, night](docs/overview-liquid-night.webp) | ![Phone, liquid](docs/phone-liquid.webp) |
-
-| Option | Default | What it does |
-|---|---|---|
-| `on_color` | `auto` | colour of switched-on tiles: `auto` (by device type: lights amber, sockets blue, TV violet, fans teal, climate orange, covers and gates green, scripts rose) or one of `amber`, `blue`, `violet`, `green`, `rose`, `cyan`, `orange` |
-| `liquid_drop` | `true` | the two glass drops on every page |
-| `refraction` | `true` | the lens effect at the edges; set `false` on slow wall tablets |
-
-Refraction needs a Chromium-based browser (Chrome, Edge, the Home Assistant app on Android, Fully Kiosk).
-Safari, the iPhone and Firefox show frosted glass instead; the elastic tiles and the drops work everywhere.
-Set `background_image: none` to use the drawn wallpaper instead of a picture.
-With "reduce motion" on the device the tiles do not wobble.
-
-New in 0.6: background animations, chosen per colour scheme with `animation`
-(off by default):
-
-| Value | Colour schemes | What moves |
-|---|---|---|
-| `city` | neon | car lights on the roads, glittering sea, windows and neon signs in the skyline, a boat |
-| `weather` | all | rain, snow, fog, clouds or stars, following your weather entity (`overview.weather`) |
-| `daycycle` | amber, graphite, glass | sky colour, sun and stars following `sun.sun` |
-
-![Background animations](docs/animations.webp)
-
-The animations stop when the device asks for reduced motion. `background_image` sets your own picture
-(any URL, for example `/local/my-picture.webp`); `background_image: synthwave` brings back the
-neon grid scene of 0.5, `none` shows no picture.
-
-| Room with light ruler and thermostat dial | Phone |
-|---|---|
-| ![Room](docs/room.webp) | ![Phone](docs/phone.webp) |
-
-All screenshots use the invented demo home in [`demo/`](demo/) (open `demo/index.html` in a browser).
-
-## Install
-
-**Marketplace (Home Assistant 2026.11+) or HACS:** search for *Home Live Card* and install it.
-
-**Manual:** copy `dist/home-live-card.js` to `/config/www/` and add it as a dashboard
-resource (type *JavaScript module*, URL `/local/home-live-card.js`).
-
-## Use
-
-Create a view of type **Panel** and add the card. It starts with one room per Home Assistant
-area (lights, switches, covers, climate, media players, door and window contacts). Rooms,
-devices, sensors and the energy block (including hot water and the largest consumers) can then
-be edited in the visual editor; the overview, security and waste calendar blocks are set in the
-code editor.
-
-Minimal configuration:
+</div>
 
 ```yaml
 type: custom:home-live-card
+language: he
+load_font: false
 rooms:
   - id: living
-    name: Living room
-    devices:
-      - entity: light.living_room
-        name: Ceiling
+    name: סלון
+    type: living
+    image: false
+    devices: []
 ```
 
-The small info chips under the greeting are chosen with `overview.chips` (any of `trash`, `alarm`,
-`climate`, `lights`, `energy`, in the order you list them), also in the visual editor.
+<div dir="rtl" lang="he" markdown="1">
 
-All options: [examples/full.yaml](examples/full.yaml).
+### סלון ומטבח עם תאורה וחיישן
 
-## Pictures
+החלף את מזהי הדוגמה במזהי הישויות אצלך. `language: auto` משאיר לכל משתמש את שפת הפרופיל שלו; `language: he` מחיל עברית על הכרטיס הזה גם אם הפרופיל בשפה אחרת.
 
-The card works without pictures (rooms get a drawn scene). To use your own:
+</div>
 
-| What | Path | Size |
-|---|---|---|
-| House, day / night | `overview.hero_day`, `overview.hero_night` | 2000 px wide or more |
-| Room, day / night | `/local/home-live/rooms/<room id>_day.webp`, `_night.webp` (folder set by `image_path`) | 1600 × 900 or more |
+```yaml
+type: custom:home-live-card
+language: auto
+load_font: false
+palette: glass
+rooms:
+  - id: living
+    name: סלון
+    type: living
+    temp: sensor.living_temp
+    devices:
+      - entity: light.living_ceiling
+        name: תאורת תקרה
+  - id: kitchen
+    name: מטבח
+    type: kitchen
+    devices:
+      - entity: light.kitchen_ceiling
+        name: תאורת מטבח
+```
 
-No pictures are shipped inside the card file. The neon city picture is loaded from this repository
-through the jsDelivr CDN (see Privacy); it was created with Google Gemini for this card.
+<div dir="rtl" lang="he" markdown="1">
 
-## Privacy
+רוצה גם סקירה, צריכת חשמל, מצלמות או חיישני פתיחה? ראה את [דוגמת ההגדרות המלאה](examples/full.yaml). לא חייבים להגדיר את כולם כדי להתחיל.
 
-By default the card loads the Manrope font from Google Fonts (with `palette: neon` also
-Bungee, Monoton, Rajdhani and Yellowtail, with `palette: glass` Inter, all under the SIL Open Font License). Set
-`load_font: false` to use the system fonts instead and make no request to Google.
+## גלריית מסכים
 
-With `palette: neon` the background picture is loaded from `cdn.jsdelivr.net`. To avoid that,
-download `docs/bg/neon-city.webp`, put it into `/config/www/` and set
-`background_image: /local/neon-city.webp` (the `city` animation then only zooms slowly, because the
-light positions belong to the original picture), or use `background_image: synthwave`.
+| סקירה בנייד | חדר ומכשירים |
+| :---: | :---: |
+| [![סקירת הבית בעברית בנייד](docs/he/overview-mobile.webp)](docs/he/overview-mobile.webp) | [![סלון בעברית עם איור, בקרי תאורה וטמפרטורה](docs/he/room-mobile.webp)](docs/he/room-mobile.webp) |
 
-## License
+| עורך הכרטיס | אנרגיה ומים חמים |
+| :---: | :---: |
+| [![עורך הכרטיס בעברית, כולל בחירת שפה וערכת צבעים](docs/he/editor.webp)](docs/he/editor.webp) | [![צריכת חשמל ומצב מים חמים בעברית](docs/he/energy.webp)](docs/he/energy.webp) |
 
-MIT
+| חיישנים ומצלמות | לוח מקשים לאזעקה |
+| :---: | :---: |
+| [![מסך אבטחה בעברית עם חיישנים ומצלמות לדוגמה](docs/he/security.webp)](docs/he/security.webp) | [![לוח מקשים לדוגמה עם כפתורי אישור וביטול בעברית](docs/he/alarm-keypad.webp)](docs/he/alarm-keypad.webp) |
+
+צילום נוסף: [בקרי המיזוג ומצבי המאוורר](docs/he/room-controls.webp). לערכות המראה המקוריות יש תמונות נוספות ב־[תיעוד באנגלית](docs/UPSTREAM-README.md).
+
+<details markdown="1">
+<summary>שאלות נפוצות: עברית, תמונות ופרטיות</summary>
+
+- **איך עוברים לאנגלית או לגרמנית?** בחר את השפה בעורך הכרטיס, או השאר "אוטומטי" כדי להשתמש בשפת הפרופיל. לא משנים את מזהי הישויות או את שמות המכשירים כדי לתרגם את התצוגה.
+- **אפשר להוסיף תמונות משלי?** כן. אפשר לבחור תמונה לסקירת הבית או לשמור תמונות חדרים בשרת המקומי. [פרטי שמות הקבצים והאפשרויות](docs/UPSTREAM-README.md#pictures).
+- **הכרטיס פונה לשירותים חיצוניים?** הגופנים ורקעים מסוימים יכולים להיטען מבחוץ. `load_font: false` מבטל את בקשת הגופנים. לפרטי רקעים ולהגדרה מקומית, ראה [הוראות ההתקנה](docs/HEBREW-INSTALL.md).
+
+</details>
+
+## תרומה לפרויקט
+
+לדיווח על בעיות בעברית או ב־RTL, צרף את שפת הכרטיס, ערכת הצבעים ורוחב המסך. אפשר להשתמש בצילום של הדמו, בלי לשלוח תמונות, כתובות או שמות ישויות מהבית. [איך תורמים](CONTRIBUTING.md) · [איך משחזרים את הבדיקות](qa/README.md) · [דיווח על בעיית אבטחה](SECURITY.md).
+
+מאת [עופר שפירא](https://ofershapira.com/), על בסיס [Home Live Card של RomanM78](https://github.com/RomanM78/home-live-card), ברישיון [MIT](LICENSE).
+
+</div>
+
+## English
+
+**Home Live Card in Hebrew** is a Home Assistant dashboard card for rooms, lights, climate, energy and security. Hebrew mirrors the card and editor; English and German are still available. Enable `language: he` to override your profile on this card, or `language: auto` to follow your profile. Device and room names stay as configured.
+
+[Install and roll back](docs/HEBREW-INSTALL.md) · [Full YAML example](examples/full.yaml) · [Configuration and theme reference](docs/UPSTREAM-README.md) · [Visual QA](qa/README.md).
