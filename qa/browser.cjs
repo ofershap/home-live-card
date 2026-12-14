@@ -87,6 +87,42 @@ async function main(){
     }
     await c.close();console.log(`PASS ${lang}/${locale}: ${exp} ${dir}, correct navigation`);
    }
+   for(const [lang,wind,water,fan,swing,dimmer,error,picker] of [
+    ['he','רוח','מצב אוטומטי','אוטומטי','אנכי','החליקו לשינוי הבהירות','יש להוסיף לפחות חדר אחד','לוח בית חכם'],
+    ['en','Wind','Mode Auto','Auto','Vertical','Swipe to dim','Add at least one room','Full-screen home dashboard'],
+    ['de','Wind','Modus Auto','Auto','Vertikal','Wischen zum Dimmen','Mindestens einen Raum','Vollbild-Übersicht']
+   ]) {
+    const [p,c]=await run(390,844,`&lang=${lang}&pal=liquid&drop=0`);const card=p.locator('home-live-card');
+    const info=await p.evaluate(({lang})=>{
+     document.documentElement.lang=lang;
+     const desc=window.customCards.find(x=>x.type==='home-live-card').description;
+     let missing='';try{document.createElement('home-live-card').setConfig({language:lang,rooms:[]});}catch(e){missing=e.message;}
+     return {desc,missing};
+    },{lang});assert.ok(info.desc.includes(picker),info.desc);assert.ok(info.missing.includes(error),info.missing);
+    assert.ok((await card.locator('.wm').textContent()).includes(wind));
+    await card.locator('.nav .nitem').nth(2).click();assert.ok((await card.locator('.view.energy .panel .ph').allTextContents()).some(x=>x.includes(water)),JSON.stringify(await card.locator('.view.energy .panel .ph').allTextContents()));
+    if(lang==='he'){
+      assert.ok((await card.locator('.view.energy .flow svg text').allTextContents()).some(t=>t.includes('\u2066910 W\u2069')));
+      const box=card.locator('.view.energy .panel').filter({hasText:'מים חמים'}).first();
+      await box.evaluate(el=>el.scrollIntoView({block:'center'}));await shot(p,'he-followup-water-mode');
+     }
+    await card.locator('.nav .nitem').last().click();
+    assert.ok(await card.locator('.trul').filter({visible:true}).count());
+    assert.ok(await card.locator(`.trul[aria-label="${dimmer}"]`).count());
+    await p.evaluate(()=>{const states={...EL._hass.states};const prev=states['climate.living'];const attrs={...prev.attributes,hvac_modes:['heat','cool','off']};delete attrs.temperature;states['climate.living']={...prev,last_updated:'detail-ready',attributes:attrs};EL.hass={...EL._hass,states};});
+    await card.locator('[data-a="det"][data-v="climate.living"]').first().click();
+    const chips=card.locator('.view.det .chip');assert.ok(await chips.filter({hasText:fan}).count());assert.ok(await chips.filter({hasText:swing}).count());
+    if(lang==='he'){
+      await shot(p,'he-followup-climate-modes');
+      await card.locator('[data-a="hvac"][data-v="cool"]').click();
+      const calls=await p.evaluate(()=>window.demoCalls);assert.equal(calls.at(-1).data.hvac_mode,'cool');
+      await p.evaluate(()=>{const states={...EL._hass.states};const prev=states['climate.living'];states['climate.living']={...prev,last_updated:'change',attributes:{...prev.attributes,fan_mode:'Vendor Custom'}};EL.hass={...EL._hass,states};});
+      assert.ok(await chips.getByText('Vendor Custom',{exact:true}).count());
+      await p.evaluate(()=>{const states={...EL._hass.states};const prev=states['climate.living'];states['climate.living']={...prev,last_updated:'change2',attributes:{...prev.attributes,fan_mode:'unavailable'}};EL.hass={...EL._hass,states};});
+      assert.ok(await chips.getByText('לא זמין',{exact:true}).count());
+    }
+    await c.close();console.log(`PASS ${lang} residual labels: picker and validation, dimmer accessibility, water, fan and swing; Hebrew mocked raw API value and fallback`);
+   }
    for (const palette of ['amber','graphite','neon','glass','liquid']) {
     const [p,c]=await run(390,600,`&lang=he&pal=${palette}&day=0&drop=0`);const card=p.locator('home-live-card');
     assert.ok(await card.locator('.view.ov').isVisible());

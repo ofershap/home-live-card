@@ -55,7 +55,7 @@ window.DEMO_CFG = {
   const cov = (p) => ({ current_position: p, supported_features: 15 });
   S("cover.living_blind", "open", cov(100)); S("cover.kitchen_blind", "open", cov(70)); S("cover.dining_blind", "open", cov(100)); S("cover.bedroom_blind", "closed", cov(0)); S("cover.kids_blind", "open", cov(40)); S("cover.bath_blind", "open", cov(100));
   const th = (t, c) => ({ hvac_modes: ["heat", "off"], hvac_action: "heating", temperature: t, current_temperature: c, min_temp: 7, max_temp: 35, target_temp_step: 0.5 });
-  S("climate.living", "heat", th(21.5, 21.0)); S("climate.kitchen", "heat", th(20, 20.5)); S("climate.office", "heat", th(21, 20.5)); S("climate.bath", "heat", th(23, 22.5));
+  S("climate.living", "heat", {...th(21.5, 21.0), fan_mode: "auto", swing_mode: "vertical"}); S("climate.kitchen", "heat", th(20, 20.5)); S("climate.office", "heat", th(21, 20.5)); S("climate.bath", "heat", th(23, 22.5));
   S("climate.bedroom_ac", "off", { hvac_modes: ["off", "heat", "cool", "dry", "fan_only", "heat_cool"], current_temperature: 19.5, temperature: 20, min_temp: 16, max_temp: 31, target_temp_step: 0.5 });
   S("sensor.living_temp", "21.0", { unit_of_measurement: "°C" }); S("sensor.living_hum", "46", { unit_of_measurement: "%" }); S("sensor.bedroom_temp", "19.5"); S("sensor.outdoor_temp", "11.4");
   S("sensor.fridge_temp", "4.5"); S("sensor.tv_power", "92.4"); S("sensor.dishwasher_power", "1840"); S("sensor.fridge_power", "61");

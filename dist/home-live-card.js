@@ -66,7 +66,26 @@ const EN = {
   "{n} ist zu Hause": "{n} is home", "{n} % offen": "{n} % open", "gestern": "yesterday", "{n} sind zu Hause": "{n} are home",
   "{n} Lichter an": "{n} lights on", "{n} Licht an": "{n} light on", "Alle Lichter aus": "All lights off", "Akku": "Battery",
   "Innen": "Inside", "Heizung aus": "Heating off", "Draußen {t}° · {w}": "Outside {t}° · {w}", "Haus verbraucht gerade {w} W": "House is using {w} W", "Szenen": "Scenes",
-  "Alarmanlage": "Alarm system", "Fehler": "Error", "Navigation": "Navigation", "Szene": "Room illustration", "OK": "OK", "Wind": "Wind", "Energiefluss": "Energy flow", "Dunkler": "Dimmer", "Heller": "Brighter"
+  "Alarmanlage": "Alarm system", "Fehler": "Error", "Navigation": "Navigation", "Szene": "Room illustration", "OK": "OK", "Wind": "Wind", "Energiefluss": "Energy flow", "Dunkler": "Dimmer", "Heller": "Brighter",
+  "Vollbild-Übersicht für Räume, Licht, Heizung, Energie und Sicherheit": "Full-screen home dashboard: rooms, lights, heating, energy and security",
+  "Mindestens einen Raum hinzufügen": "Add at least one room",
+  "Unbekannt": "Unknown",
+  "Sparmodus": "Eco",
+  "Wärmepumpe": "Heat pump",
+  "Elektrobetrieb": "Electric",
+  "Hoher Bedarf": "High demand",
+  "Leistungsmodus": "Performance",
+  "Niedrig": "Low",
+  "Mittel": "Medium",
+  "Hoch": "High",
+  "Leise": "Quiet",
+  "Fokus": "Focus",
+  "Diffus": "Diffuse",
+  "Vertikal": "Vertical",
+  "Horizontal": "Horizontal",
+  "Beide Richtungen": "Both directions",
+  "Pufferung": "Buffering",
+  "Nicht verfügbar": "Unavailable"
 };
 const HE = {
   "10 Prozent auf": "פתיחה ב־10 אחוזים",
@@ -304,7 +323,26 @@ const HE = {
   "Wind": "רוח",
   "Energiefluss": "זרימת אנרגיה",
   "Dunkler": "הפחתת בהירות",
-  "Heller": "הגברת בהירות"
+  "Heller": "הגברת בהירות",
+  "Vollbild-Übersicht für Räume, Licht, Heizung, Energie und Sicherheit": "לוח בית חכם במסך מלא: חדרים, תאורה, חימום, אנרגיה ואבטחה",
+  "Mindestens einen Raum hinzufügen": "יש להוסיף לפחות חדר אחד",
+  "Unbekannt": "לא ידוע",
+  "Sparmodus": "מצב חסכוני",
+  "Wärmepumpe": "משאבת חום",
+  "Elektrobetrieb": "חשמלי",
+  "Hoher Bedarf": "צריכה גבוהה",
+  "Leistungsmodus": "ביצועים",
+  "Niedrig": "נמוך",
+  "Mittel": "בינוני",
+  "Hoch": "גבוה",
+  "Leise": "שקט",
+  "Fokus": "ממוקד",
+  "Diffus": "מפוזר",
+  "Vertikal": "אנכי",
+  "Horizontal": "אופקי",
+  "Beide Richtungen": "שני הכיוונים",
+  "Pufferung": "טוען מדיה",
+  "Nicht verfügbar": "לא זמין"
 };
 const languageFor = (cfg, hass) => {
   const setting = String(cfg?.language || "auto").toLowerCase();
@@ -312,9 +350,11 @@ const languageFor = (cfg, hass) => {
   const base = want.split("-")[0];
   return [base === "de" ? "de" : base === "he" || base === "iw" ? "he" : "en", want];
 };
+const textFor = (lang, key) => lang === "de" ? key : ((lang === "he" ? HE[key] : undefined) ?? EN[key] ?? key);
+const hostLanguage = () => document.documentElement.lang || "en";
 let LANG = "de", LOC = "de-DE", TU = "°C";
 const T = (s, v) => {
-  let r = LANG === "de" ? s : ((LANG === "he" ? HE[s] : undefined) ?? EN[s] ?? s);
+  let r = textFor(LANG, s);
   if (v) for (const k in v) r = r.split("{" + k + "}").join(v[k]);
   return r;
 };
@@ -329,6 +369,21 @@ const setLang = (cfg, hass) => {
 
 // Keep Latin units and numeric ranges together inside RTL text.
 const valueIsolate = (value) => LANG === "he" ? "\u2066" + value + "\u2069" : value;
+
+// Display labels only: never pass these replacements to device APIs or apply them to custom names.
+const MODE_LABELS = {
+  water: { off: "Aus", auto: "Auto", eco: "Sparmodus", heat_pump: "Wärmepumpe", electric: "Elektrobetrieb", high_demand: "Hoher Bedarf", performance: "Leistungsmodus", heat: "Heizen", on: "Ein" },
+  fan: { off: "Aus", on: "Ein", auto: "Auto", low: "Niedrig", medium: "Mittel", high: "Hoch", quiet: "Leise", focus: "Fokus", diffuse: "Diffus" },
+  swing: { off: "Aus", on: "Ein", auto: "Auto", vertical: "Vertikal", horizontal: "Horizontal", both: "Beide Richtungen" },
+  media: { playing: "Spielt", paused: "Pausiert", idle: "Bereit", off: "Aus", on: "Ein", buffering: "Pufferung" }
+};
+const displayState = (kind, value) => {
+  if (value == null || value === "") return "–";
+  if (value === "unknown") return T("Unbekannt");
+  if (value === "unavailable") return T("Nicht verfügbar");
+  const labels = MODE_LABELS[kind];
+  return labels && Object.hasOwn(labels, value) ? T(labels[value]) : String(value);
+};
 
 // Home Live Card – main card (rooms, overview, energy, security)
 const P = {
@@ -856,7 +911,10 @@ function scene(type, lit, pos, hasCover, uid) {
 
 class HausLiveCard extends HTMLElement {
   setConfig(c) {
-    if (!c || !Array.isArray(c.rooms) || !c.rooms.length) throw new Error("home-live-card: add at least one room (rooms)");
+    if (!c || !Array.isArray(c.rooms) || !c.rooms.length) {
+      const [lang] = languageFor(c, this._hass || { language: hostLanguage() });
+      throw new Error(`home-live-card: ${textFor(lang, "Mindestens einen Raum hinzufügen")} (rooms)`);
+    }
     this._c = c; this._pend = this._pend || {}; this._uid = 0;
     let saved = null; try { saved = localStorage.getItem("home-live-room"); } catch (e) {}
     if (!this._room || !c.rooms.find((r) => r.id === this._room)) this._room = (saved && c.rooms.find((r) => r.id === saved)) ? saved : (c.default_room || c.rooms[0].id);
@@ -972,8 +1030,8 @@ class HausLiveCard extends HTMLElement {
     const s = this._st(d.entity), dm = this._dom(d.entity);
     if (!s || s.state === "unavailable") return T("offline");
     if (dm === "cover") { const m = s.state === "opening" ? T("fährt hoch") : s.state === "closing" ? T("fährt runter") : null; return m || this._posLabel(this._pos(d.entity)); }
-    if (dm === "climate") { const a = s.attributes; const m = (TX(HVAC[s.state], 1) || [0, s.state])[1]; return s.state === "off" ? T("Aus") : (typeof a.temperature === "number" ? `${m} · ${valueIsolate(`${this._fmt(a.temperature)} ${TU}`)}` : m); }
-    if (dm === "media_player") { const a = s.attributes; if (s.state === "playing") return a.media_title || a.media_channel || T("spielt"); return { paused: T("Pausiert"), idle: T("Bereit"), off: T("Aus") }[s.state] || s.state; }
+    if (dm === "climate") { const a = s.attributes; const m = (TX(HVAC[s.state], 1) || [0, displayState("climate", s.state)])[1]; return s.state === "off" ? T("Aus") : (typeof a.temperature === "number" ? `${m} · ${valueIsolate(`${this._fmt(a.temperature)} ${TU}`)}` : m); }
+    if (dm === "media_player") { const a = s.attributes; if (s.state === "playing") return a.media_title || a.media_channel || T("spielt"); return displayState("media", s.state); }
     if (dm === "script") return s.state === "on" ? T("läuft") : T("bereit");
     if (dm === "light" && s.state === "on" && typeof s.attributes.brightness === "number") return `${T("An")} · ${valueIsolate(`${Math.round(s.attributes.brightness / 2.55)} %`)}`;
     const pw = d.power ? this._num(d.power) : null;
@@ -1291,7 +1349,7 @@ class HausLiveCard extends HTMLElement {
     const ppl = (o.persons || []).map((id) => ({ id, s: st(id) })).filter((x) => x.s);
     const home = ppl.filter((x) => x.s.state === "home").map((x) => String(x.s.attributes.friendly_name || x.id).split(" ")[0]);
     const presTxt = home.length ? T(home.length > 1 ? "{n} sind zu Hause" : "{n} ist zu Hause", { n: home.join(" & ") }) : T("Gerade ist niemand zu Hause.");
-    const al = o.alarm && st(o.alarm), alm = al ? (TX(ALARM[al.state], 0) || [al.state === "unavailable" ? T("offline") : al.state, "wn"]) : null;
+    const al = o.alarm && st(o.alarm), alm = al ? (TX(ALARM[al.state], 0) || [al.state === "unavailable" ? T("offline") : displayState("alarm", al.state), "wn"]) : null;
     const alCls = !al ? "" : al.state === "disarmed" ? "g" : al.state === "armed_home" ? "aor" : al.state.startsWith("armed") || al.state === "triggered" ? "rd" : "wn";
     const solar = n(e.solar), soc = n(e.battery_soc), homeW = n(e.home), grid = n(e.grid);
     // small info chips under the greeting: overview.chips picks which ones and in which order
@@ -1299,7 +1357,7 @@ class HausLiveCard extends HTMLElement {
     const tpsAll = (this._c.rooms || []).map((r) => this._roomTemp(r)).filter((v) => v != null), csAll = o.climate && st(o.climate);
     const lonAll = [...(o.lights || []), ...(o.extra_lights || [])].map((x) => (typeof x === "string" ? { entity: x } : x)).filter((x) => this._on(x.entity));
     const tTxt = tpsAll.length ? (() => { const a = Math.min(...tpsAll), b = Math.max(...tpsAll); return valueIsolate(Math.round(a) === Math.round(b) ? `${valueIsolate(`${f(a, 0)}°`)}` : `${f(a, 0)}–${valueIsolate(`${f(b, 0)}°`)}`); })() : null;
-    const cTxt = T("Innen") + (csAll ? " · " + (csAll.state === "off" ? T("Heizung aus") : (TX(HVAC[csAll.state], 1) || [0, csAll.state])[1]) : "");
+    const cTxt = T("Innen") + (csAll ? " · " + (csAll.state === "off" ? T("Heizung aus") : (TX(HVAC[csAll.state], 1) || [0, displayState("climate", csAll.state)])[1]) : "");
     const lTxt = [lonAll.length ? T(lonAll.length > 1 ? "{n} Lichter an" : "{n} Licht an", { n: lonAll.length }) : T("Alle Lichter aus"), lonAll.length ? lonAll.slice(0, 2).map((x) => x.name || fn(x.entity)).join(", ") + (lonAll.length > 2 ? " …" : "") : T("Beleuchtung")];
     const PM = {};
     if (alm) PM.alarm = `<button class="pill" data-a="info" data-v="${esc(o.alarm)}"><span class="${alCls}">${ic("shield", 18, 2)}</span><span><b>${al.state.startsWith("armed") ? T("Alarm scharf") : al.state === "disarmed" ? T("Alarm unscharf") : T("Alarm")}</b><small>${esc(alm[0].replace(/^Scharf · /, ""))}</small></span></button>`;
@@ -1323,7 +1381,7 @@ class HausLiveCard extends HTMLElement {
       else if (solar != null) CM.energy = chip("#34C759", "leaf", `PV ${valueIsolate(`${f(solar, 0)} W`)}`, T("Solar"), "energy");
       const ch = pick(CM, CHIPS);
       const sub = [];
-      if (wst && typeof wst.attributes.temperature === "number") sub.push(T("Draußen {t}° · {w}", { t: valueIsolate(f(wst.attributes.temperature)), w: (TX(WX[wst.state], 1) || [0, wst.state])[1] }));
+      if (wst && typeof wst.attributes.temperature === "number") sub.push(T("Draußen {t}° · {w}", { t: valueIsolate(f(wst.attributes.temperature)), w: (TX(WX[wst.state], 1) || [0, displayState("weather", wst.state)])[1] }));
       if (homeW != null) sub.push(T("Haus verbraucht gerade {w} W", { w: f(homeW, 0) }));
       hero = `<div class="oc hero ap"><div class="hc"><h2>${esc(greet)}${uname ? `, ${esc(uname)}` : ""}</h2>${sub.length ? `<p>${esc(sub.join(" · "))}</p>` : ""}<div class="hchips">${ch.join("")}</div></div></div>`;
     }
@@ -1331,7 +1389,7 @@ class HausLiveCard extends HTMLElement {
     let wx = "";
     const w = o.weather && st(o.weather);
     if (w) {
-      const wm = TX(WX[w.state], 1) || ["cloud", w.state], a = w.attributes;
+      const wm = TX(WX[w.state], 1) || ["cloud", displayState("weather", w.state)], a = w.attributes;
       const days = (this._fc || []).slice(0, 3).map((d) => { const dt = new Date(d.datetime); const wd = WX[d.condition] || ["cloud", ""]; return `<span><small>${esc(dt.toLocaleDateString(LOC, { weekday: "short" }))}</small><span>${ic(wd[0], 20, 1.8)}</span><b dir="ltr">${typeof d.templow === "number" ? f(d.templow, 0) + "° / " : ""}${valueIsolate(`${f(d.temperature, 0)}°`)}</b></span>`; }).join("");
       wx = `<button class="oc wx" data-a="info" data-v="${esc(o.weather)}" style="text-align:start;color:inherit"><div class="oh"><span class="oi">${ic(wm[0], 20, 2)}</span><b>${T("Wetter")}</b><small></small></div><div class="wn2"><span>${ic(wm[0], 52, 1.4)}</span><span class="wt"><b>${valueIsolate(`${f(a.temperature)}°`)}</b><small>${esc(wm[1])}</small></span></div><div class="wm"><span>${T("Feuchte")} <b>${valueIsolate(`${f(a.humidity, 0)} %`)}</b></span><span>${T("Wind")} <b>${valueIsolate(`${f(a.wind_speed, 0)} km/h`)}</b></span></div>${days ? `<div class="fc">${days}</div>` : ""}</button>`;
     }
@@ -1415,7 +1473,7 @@ class HausLiveCard extends HTMLElement {
   }
   _secView() {
     const D = this._secData(), sc = D.sc, al = D.al;
-    const alm = al ? (TX(ALARM[al.state], 0) || [al.state === "unavailable" ? T("offline") : al.state, "wn"]) : [T("Keine Alarmanlage"), ""];
+    const alm = al ? (TX(ALARM[al.state], 0) || [al.state === "unavailable" ? T("offline") : displayState("alarm", al.state), "wn"]) : [T("Keine Alarmanlage"), ""];
     const col = { g: "g", w: "wn", r: "rd" }[alm[1]] || (al && al.state === "disarmed" ? "" : "");
     const armed = al && al.state.startsWith("armed");
     const sub = [al ? (al.state === "unavailable" ? T("nicht erreichbar") : T("seit {t}", { t: this._when(al.last_changed) })) : "", D.nOpen ? T("{n} offen", { n: D.nOpen }) : T("alle {n} Fenster und Türen zu", { n: D.items.length }), D.motion ? T("Bewegung erkannt") : T("keine Bewegung")].filter(Boolean).join(" · ");
@@ -1464,13 +1522,13 @@ class HausLiveCard extends HTMLElement {
       <circle cx="${Hx}" cy="${Hy}" r="${wide ? 140 : 120}" fill="url(#ehg)"/>
       ${line(pSolar, solar, "#F2C14E")}${line(pGrid, gridV, "#8FB8D8", 2.5)}${line(pBat, batV, "#F28A3C")}
       <circle cx="${Sx}" cy="${Sy}" r="${Sr}" fill="#1A140F" stroke="${act(solar) ? "#F2C14E" : "#3A2E25"}" stroke-width="2"/><g transform="translate(${Sx - 12} ${Sy - 12})" stroke="${act(solar) ? "#F2C14E" : "#6A5E52"}" stroke-width="1.8" fill="none" stroke-linecap="round">${P.sun}</g>
-      ${txt(L.st[0], L.st[1], T("Solar") + " " + f(solar, 0) + " W", "#F3ECE4", 16, 600)}${txt(L.st[0], L.st[1] + 18, T("heute") + " " + f(pvT, 1) + " kWh", "#9C9086", 12)}
+      ${txt(L.st[0], L.st[1], T("Solar") + " " + valueIsolate(f(solar, 0) + " W"), "#F3ECE4", 16, 600)}${txt(L.st[0], L.st[1] + 18, T("heute") + " " + valueIsolate(f(pvT, 1) + " kWh"), "#9C9086", 12)}
       <circle cx="${Gx}" cy="${Gy}" r="34" fill="#1A140F" stroke="#3A2E25" stroke-width="2"/><g transform="translate(${Gx - 12} ${Gy - 12})" stroke="#8FB8D8" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round">${P.tower}</g>
-      ${txt(Gx, Gy + 56, T("Netz"), "#9C9086", 12, 0, "middle")}${txt(Gx, Gy + 74, gridV == null ? T("offline") : f(Math.abs(gridV), 0) + " W", "#8FB8D8", 15, 600, "middle")}${act(gridV) ? txt(Gx, Gy + 90, gridV > 0 ? T("Bezug") : T("Einspeisung"), "#8FB8D8", 11, 0, "middle") : ""}
+      ${txt(Gx, Gy + 56, T("Netz"), "#9C9086", 12, 0, "middle")}${txt(Gx, Gy + 74, gridV == null ? T("offline") : valueIsolate(f(Math.abs(gridV), 0) + " W"), "#8FB8D8", 15, 600, "middle")}${act(gridV) ? txt(Gx, Gy + 90, gridV > 0 ? T("Bezug") : T("Einspeisung"), "#8FB8D8", 11, 0, "middle") : ""}
       <circle cx="${Bx}" cy="${By}" r="34" fill="#1A140F" stroke="#3A2E25" stroke-width="2"/>${soc != null ? `<circle cx="${Bx}" cy="${By}" r="34" fill="none" stroke="#F28A3C" stroke-width="3" stroke-linecap="round" stroke-dasharray="${(c34 * soc / 100).toFixed(1)} ${c34.toFixed(1)}" transform="rotate(-90 ${Bx} ${By})"/>` : ""}<g transform="translate(${Bx - 12} ${By - 12})" stroke="#F3ECE4" stroke-width="1.8" fill="none" stroke-linecap="round">${P.battery}</g>
-      ${txt(Bx, By + 56, T("Batterie") + " " + f(soc, 0) + " %", "#9C9086", 12, 0, "middle")}${txt(Bx, By + 74, batV == null ? T("offline") : f(Math.abs(batV), 0) + " W", "#F28A3C", 15, 600, "middle")}${act(batV) ? txt(Bx, By + 90, batV < 0 ? T("Entladung") : T("Ladung"), "#F28A3C", 11, 0, "middle") : ""}
+      ${txt(Bx, By + 56, T("Batterie") + " " + valueIsolate(f(soc, 0) + " %"), "#9C9086", 12, 0, "middle")}${txt(Bx, By + 74, batV == null ? T("offline") : valueIsolate(f(Math.abs(batV), 0) + " W"), "#F28A3C", 15, 600, "middle")}${act(batV) ? txt(Bx, By + 90, batV < 0 ? T("Entladung") : T("Ladung"), "#F28A3C", 11, 0, "middle") : ""}
       <circle cx="${Hx}" cy="${Hy}" r="${Hr}" fill="#24170F" stroke="#5A3418" stroke-width="2"/><g transform="translate(${Hx - 12} ${Hy - 12})" stroke="#F28A3C" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">${P.house}</g>
-      ${txt(Hx, L.hv, f(home, 0) + " W", "#F3ECE4", L.hs, 200, "middle")}${txt(Hx, L.hl, T("Hausverbrauch jetzt"), "#9C9086", 12, 0, "middle")}</svg>`;
+      ${txt(Hx, L.hv, valueIsolate(f(home, 0) + " W"), "#F3ECE4", L.hs, 200, "middle")}${txt(Hx, L.hl, T("Hausverbrauch jetzt"), "#9C9086", 12, 0, "middle")}</svg>`;
     const stat = (id, lbl, v, d, note, hi) => `<button class="stat" data-a="info" data-v="${esc(id || "")}"><small>${lbl}</small><b dir="ltr">${f(v, d)} <span>kWh</span></b>${note ? `<em class="${hi ? "hi" : ""}">${esc(note)}</em>` : ""}</button>`;
     const cons = (e.consumers || []).map((x) => ({ ...x, v: n(x.entity) }));
     const mx = Math.max(100, ...cons.map((x) => x.v || 0));
@@ -1484,7 +1542,7 @@ class HausLiveCard extends HTMLElement {
       const fr = wt != null ? Math.max(0, Math.min(1, (wt - mn) / (mxT - mn))) : 0;
       const boost = e.water_boost && this._on(e.water_boost), auto = e.water_automation && this._st(e.water_automation);
       const lt = auto && auto.attributes.last_triggered ? new Date(auto.attributes.last_triggered).toLocaleDateString(LOC, { day: "2-digit", month: "2-digit" }) : null;
-      ww = `<section class="panel"><div class="ph"><span>${T("Warmwasser")}</span><span>${wh ? T("Modus") + " " + esc(wh.state) : ""}</span></div><div class="ww">
+      ww = `<section class="panel"><div class="ph"><span>${T("Warmwasser")}</span><span>${wh ? T("Modus") + " " + esc(displayState("water", wh.state)) : ""}</span></div><div class="ww">
         <button class="wr" data-a="info" data-v="${esc(e.water_heater || e.water_temp)}" aria-label="${T("Warmwasser Details")}"><svg width="92" height="92" viewBox="0 0 92 92" aria-hidden="true"><circle cx="46" cy="46" r="40" fill="none" stroke="#2E241C" stroke-width="5"/>${fr > 0 ? `<circle cx="46" cy="46" r="40" fill="none" stroke="#F28A3C" stroke-width="5" stroke-linecap="round" stroke-dasharray="${(c40 * fr).toFixed(1)} ${c40.toFixed(1)}"/>` : ""}</svg><span><b>${valueIsolate(`${f(wt, 1)}°`)}</b>${typeof wa.temperature === "number" ? `<small>${T("Ziel")} ${valueIsolate(`${f(wa.temperature, 0)}°`)}</small>` : ""}</span></button>
         <div class="wc">${e.water_boost ? `<button class="boost ${boost ? "on" : ""}" data-a="etog" data-v="${esc(e.water_boost)}">${boost ? T("Boost läuft · beenden") : T("Wasser jetzt aufheizen")}</button>` : ""}
           ${auto ? `<div class="row"><span>${T("Solar-Automation")}</span><button class="sw ${auto.state === "on" ? "on" : ""}" data-a="etog" data-v="${esc(e.water_automation)}" aria-label="${T("Warmwasser-Automation schalten")}"><i></i></button></div>${lt ? `<span class="hint" style="text-align:start;font-size:11px">${T("Zuletzt ausgelöst")} ${lt}</span>` : ""}` : ""}</div></div></section>`;
@@ -1540,13 +1598,13 @@ class HausLiveCard extends HTMLElement {
       const mode = s ? s.state : "off", cold = mode === "cool" || mode === "dry";
       const col = mode === "off" ? "#6A5E52" : cold ? "#8FB8D8" : "#F28A3C";
       const vis = hasT
-        ? `<div class="vis ${this._pend[id] != null ? "busy" : ""}">${this._dialGlow(col)}<div class="dialbox">${this._dial((t - a.min_temp) / (a.max_temp - a.min_temp), col)}</div><div class="dval"><b>${this._fmt(t)}<span> ${TU}</span></b><small>${T("Ziel")} · ${T("Raum")} ${valueIsolate(`${this._fmt(a.current_temperature)} ${TU}`)} · ${esc((TX(HVAC[mode], 1) || [0, mode])[1])}</small></div></div>`
-        : `<div class="vis">${this._dialGlow(col)}<div class="dialbox" style="flex-direction:column;gap:14px"><button class="bigbtn ${mode !== "off" ? "on" : ""}" data-a="tog" data-v="${esc(id)}" aria-label="${T("Ein/Aus")}">${ic("power", 34, 2)}</button><span class="hint">${mode === "off" ? T("Aus") : T("Ein") + " · " + esc((TX(HVAC[mode], 1) || [0, mode])[1])}<br>${T("Nur Ein/Aus steuerbar")}</span></div></div>`;
-      const modes = (a.hvac_modes || []).map((m) => { const h = TX(HVAC[m], 1) || ["auto", m]; return `<button class="${m === mode ? "on" : ""}" data-a="hvac" data-v="${esc(m)}" aria-label="${esc(h[1])}">${ic(h[0], 22, 2)}</button>`; }).join("");
+        ? `<div class="vis ${this._pend[id] != null ? "busy" : ""}">${this._dialGlow(col)}<div class="dialbox">${this._dial((t - a.min_temp) / (a.max_temp - a.min_temp), col)}</div><div class="dval"><b>${this._fmt(t)}<span> ${TU}</span></b><small>${T("Ziel")} · ${T("Raum")} ${valueIsolate(`${this._fmt(a.current_temperature)} ${TU}`)} · ${esc((TX(HVAC[mode], 1) || [0, displayState("climate", mode)])[1])}</small></div></div>`
+        : `<div class="vis">${this._dialGlow(col)}<div class="dialbox" style="flex-direction:column;gap:14px"><button class="bigbtn ${mode !== "off" ? "on" : ""}" data-a="tog" data-v="${esc(id)}" aria-label="${T("Ein/Aus")}">${ic("power", 34, 2)}</button><span class="hint">${mode === "off" ? T("Aus") : T("Ein") + " · " + esc((TX(HVAC[mode], 1) || [0, displayState("climate", mode)])[1])}<br>${T("Nur Ein/Aus steuerbar")}</span></div></div>`;
+      const modes = (a.hvac_modes || []).map((m) => { const h = TX(HVAC[m], 1) || ["auto", displayState("climate", m)]; return `<button class="${m === mode ? "on" : ""}" data-a="hvac" data-v="${esc(m)}" aria-label="${esc(h[1])}">${ic(h[0], 22, 2)}</button>`; }).join("");
       return `<div class="view det">${hdr(d.name)}${vis}<div class="ctlcol">
         ${hasT ? `<div class="ctl"><button data-a="tstep" data-v="-1" aria-label="${T("Kälter")}">−</button><button data-a="tstep" data-v="1" aria-label="${T("Wärmer")}">+</button></div>` : ""}
         ${(a.hvac_modes || []).length > 2 ? `<span class="lbl" style="text-align:center">${T("Modus")}</span><div class="modes">${modes}</div>` : ""}
-        ${a.fan_mode ? `<div class="chips"><button class="chip" data-a="info" data-v="${esc(id)}"><small>${T("Lüfter")}</small><b>${esc(a.fan_mode)}</b></button><button class="chip" data-a="info" data-v="${esc(id)}"><small>${T("Lamellen")}</small><b>${esc(a.swing_mode || "–")}</b></button></div>` : ""}
+        ${a.fan_mode ? `<div class="chips"><button class="chip" data-a="info" data-v="${esc(id)}"><small>${T("Lüfter")}</small><b>${esc(displayState("fan", a.fan_mode))}</b></button><button class="chip" data-a="info" data-v="${esc(id)}"><small>${T("Lamellen")}</small><b>${esc(displayState("swing", a.swing_mode))}</b></button></div>` : ""}
       </div></div>`;
     }
     if (dm === "media_player") {
@@ -1554,7 +1612,7 @@ class HausLiveCard extends HTMLElement {
       const playing = s && s.state === "playing";
       return `<div class="view det">${hdr(d.name || T("Musik"))}
         <div class="vis ${this._pend[id] != null ? "busy" : ""}">${this._dialGlow("#F28A3C")}<div class="dialbox">${this._dial(vol / 100)}</div><div class="dval"><b dir="ltr">${vol}<span> %</span></b><small>${T("Lautstärke")}</small></div></div>
-        <div class="ctlcol"><div class="meta"><b>${esc(a.media_title || (s ? ({ idle: T("Bereit"), paused: T("Pausiert"), off: T("Aus"), unavailable: T("offline") }[s.state] || s.state) : T("offline")))}</b><small>${esc(a.media_artist || a.media_channel || "")}</small></div>
+        <div class="ctlcol"><div class="meta"><b>${esc(a.media_title || (s ? displayState("media", s.state) : T("offline")))}</b><small>${esc(a.media_artist || a.media_channel || "")}</small></div>
           <div class="ctl"><button data-a="mcmd" data-v="media_previous_track" aria-label="${T("Zurück")}">${ic("prev", 20, 2)}</button><button class="${playing ? "on" : "pri"}" data-a="mcmd" data-v="media_play_pause" aria-label="${T("Wiedergabe")}">${ic(playing ? "pause" : "play", 22, 2.2)}</button><button data-a="mcmd" data-v="media_next_track" aria-label="${T("Weiter")}">${ic("nextt", 20, 2)}</button></div>
           <div class="ctl"><button data-a="vstep" data-v="-5" aria-label="${T("Leiser")}">−</button><button data-a="vstep" data-v="5" aria-label="${T("Lauter")}">+</button></div>
           ${(a.source_list || []).length ? `<span class="lbl" style="text-align:center">${T("Quelle")}</span><div class="seg">${a.source_list.map((x) => `<button class="${x === a.source ? "on" : ""}" data-a="src" data-v="${esc(x)}">${esc(x)}</button>`).join("")}</div>` : ""}
@@ -1581,7 +1639,7 @@ class HausLiveCard extends HTMLElement {
 
 if (!customElements.get("home-live-card")) customElements.define("home-live-card", HausLiveCard);
 window.customCards = window.customCards || [];
-window.customCards.push({ type: "home-live-card", name: "Home Live Card", description: "Full-screen home dashboard: rooms, lights, heating, energy and security" });
+window.customCards.push({ type: "home-live-card", name: "Home Live Card", get description() { return textFor(languageFor(null, { language: hostLanguage() })[0], "Vollbild-Übersicht für Räume, Licht, Heizung, Energie und Sicherheit"); } });
 
 // Home Live Card – controls (thermostat dial, light rulers, room photos)
 (() => {
@@ -1668,7 +1726,7 @@ const M = {
     const head = `<span class="lgl" style="opacity:${g.toFixed(2)}"></span><div class="top"><span class="lic">${bulb}</span><span class="lst lvw">${na ? "" : dots(dim ? (on ? pct : 0) + "%" : on ? T("AN") : T("AUS"), 18, "dm")}</span></div>`;
     const nm = `<div class="bot"><div class="nm"><b>${esc(d.name)}</b><small>${na ? T("offline") : on ? (dim ? T("An") + " · " + pct + " %" : T("An")) : T("Aus")}</small></div></div>`;
     if (!dim || na) return `<style>${TDCSS}${LTCSS}</style><button class="dev ltile ${on ? "on" : ""} ${na ? "off" : ""}" data-a="tog" data-v="${esc(id)}" ${na ? "disabled" : ""} style="text-align:start;color:inherit;font:inherit">${head}${nm}</button>`;
-    return `<style>${TDCSS}${LTCSS}</style><div class="dev ltile dim ${on ? "on" : ""}">${head}<div class="lmid">${nm}<div class="lpre">${[25, 50, 75, 100].map((v) => `<button class="${on && Math.abs(pct - v) < 3 ? "on" : ""}" data-a="lset" data-v="${esc(id)}|${v}" aria-label="${v} ${T("Prozent")}">${v}</button>`).join("")}<button class="pw ${on ? "on" : ""}" data-a="lset" data-v="${esc(id)}|${on ? 0 : 100}" aria-label="${on ? T("Ausschalten") : T("Einschalten")}">${IC.off}</button></div></div><div class="trul" data-rk="l" data-id="${esc(id)}" aria-label="Helligkeit wischen">${this._tdRuler(pct, 0, 100, 5, 20, 10)}</div></div>`;
+    return `<style>${TDCSS}${LTCSS}</style><div class="dev ltile dim ${on ? "on" : ""}">${head}<div class="lmid">${nm}<div class="lpre">${[25, 50, 75, 100].map((v) => `<button class="${on && Math.abs(pct - v) < 3 ? "on" : ""}" data-a="lset" data-v="${esc(id)}|${v}" aria-label="${v} ${T("Prozent")}">${v}</button>`).join("")}<button class="pw ${on ? "on" : ""}" data-a="lset" data-v="${esc(id)}|${on ? 0 : 100}" aria-label="${on ? T("Ausschalten") : T("Einschalten")}">${IC.off}</button></div></div><div class="trul" data-rk="l" data-id="${esc(id)}" aria-label="${T("Wischen zum Dimmen")}">${this._tdRuler(pct, 0, 100, 5, 20, 10)}</div></div>`;
   },
   _roomImg(r, lit) {
     const I = window.HOME_LIVE_IMG || {}, dy = this._dayEff(), k = dy ? "day" : "night";

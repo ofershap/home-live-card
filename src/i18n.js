@@ -62,7 +62,26 @@ const EN = {
   "{n} ist zu Hause": "{n} is home", "{n} % offen": "{n} % open", "gestern": "yesterday", "{n} sind zu Hause": "{n} are home",
   "{n} Lichter an": "{n} lights on", "{n} Licht an": "{n} light on", "Alle Lichter aus": "All lights off", "Akku": "Battery",
   "Innen": "Inside", "Heizung aus": "Heating off", "Draußen {t}° · {w}": "Outside {t}° · {w}", "Haus verbraucht gerade {w} W": "House is using {w} W", "Szenen": "Scenes",
-  "Alarmanlage": "Alarm system", "Fehler": "Error", "Navigation": "Navigation", "Szene": "Room illustration", "OK": "OK", "Wind": "Wind", "Energiefluss": "Energy flow", "Dunkler": "Dimmer", "Heller": "Brighter"
+  "Alarmanlage": "Alarm system", "Fehler": "Error", "Navigation": "Navigation", "Szene": "Room illustration", "OK": "OK", "Wind": "Wind", "Energiefluss": "Energy flow", "Dunkler": "Dimmer", "Heller": "Brighter",
+  "Vollbild-Übersicht für Räume, Licht, Heizung, Energie und Sicherheit": "Full-screen home dashboard: rooms, lights, heating, energy and security",
+  "Mindestens einen Raum hinzufügen": "Add at least one room",
+  "Unbekannt": "Unknown",
+  "Sparmodus": "Eco",
+  "Wärmepumpe": "Heat pump",
+  "Elektrobetrieb": "Electric",
+  "Hoher Bedarf": "High demand",
+  "Leistungsmodus": "Performance",
+  "Niedrig": "Low",
+  "Mittel": "Medium",
+  "Hoch": "High",
+  "Leise": "Quiet",
+  "Fokus": "Focus",
+  "Diffus": "Diffuse",
+  "Vertikal": "Vertical",
+  "Horizontal": "Horizontal",
+  "Beide Richtungen": "Both directions",
+  "Pufferung": "Buffering",
+  "Nicht verfügbar": "Unavailable"
 };
 const HE = {
   "10 Prozent auf": "פתיחה ב־10 אחוזים",
@@ -300,7 +319,26 @@ const HE = {
   "Wind": "רוח",
   "Energiefluss": "זרימת אנרגיה",
   "Dunkler": "הפחתת בהירות",
-  "Heller": "הגברת בהירות"
+  "Heller": "הגברת בהירות",
+  "Vollbild-Übersicht für Räume, Licht, Heizung, Energie und Sicherheit": "לוח בית חכם במסך מלא: חדרים, תאורה, חימום, אנרגיה ואבטחה",
+  "Mindestens einen Raum hinzufügen": "יש להוסיף לפחות חדר אחד",
+  "Unbekannt": "לא ידוע",
+  "Sparmodus": "מצב חסכוני",
+  "Wärmepumpe": "משאבת חום",
+  "Elektrobetrieb": "חשמלי",
+  "Hoher Bedarf": "צריכה גבוהה",
+  "Leistungsmodus": "ביצועים",
+  "Niedrig": "נמוך",
+  "Mittel": "בינוני",
+  "Hoch": "גבוה",
+  "Leise": "שקט",
+  "Fokus": "ממוקד",
+  "Diffus": "מפוזר",
+  "Vertikal": "אנכי",
+  "Horizontal": "אופקי",
+  "Beide Richtungen": "שני הכיוונים",
+  "Pufferung": "טוען מדיה",
+  "Nicht verfügbar": "לא זמין"
 };
 const languageFor = (cfg, hass) => {
   const setting = String(cfg?.language || "auto").toLowerCase();
@@ -308,9 +346,11 @@ const languageFor = (cfg, hass) => {
   const base = want.split("-")[0];
   return [base === "de" ? "de" : base === "he" || base === "iw" ? "he" : "en", want];
 };
+const textFor = (lang, key) => lang === "de" ? key : ((lang === "he" ? HE[key] : undefined) ?? EN[key] ?? key);
+const hostLanguage = () => document.documentElement.lang || "en";
 let LANG = "de", LOC = "de-DE", TU = "°C";
 const T = (s, v) => {
-  let r = LANG === "de" ? s : ((LANG === "he" ? HE[s] : undefined) ?? EN[s] ?? s);
+  let r = textFor(LANG, s);
   if (v) for (const k in v) r = r.split("{" + k + "}").join(v[k]);
   return r;
 };
@@ -325,3 +365,18 @@ const setLang = (cfg, hass) => {
 
 // Keep Latin units and numeric ranges together inside RTL text.
 const valueIsolate = (value) => LANG === "he" ? "\u2066" + value + "\u2069" : value;
+
+// Display labels only: never pass these replacements to device APIs or apply them to custom names.
+const MODE_LABELS = {
+  water: { off: "Aus", auto: "Auto", eco: "Sparmodus", heat_pump: "Wärmepumpe", electric: "Elektrobetrieb", high_demand: "Hoher Bedarf", performance: "Leistungsmodus", heat: "Heizen", on: "Ein" },
+  fan: { off: "Aus", on: "Ein", auto: "Auto", low: "Niedrig", medium: "Mittel", high: "Hoch", quiet: "Leise", focus: "Fokus", diffuse: "Diffus" },
+  swing: { off: "Aus", on: "Ein", auto: "Auto", vertical: "Vertikal", horizontal: "Horizontal", both: "Beide Richtungen" },
+  media: { playing: "Spielt", paused: "Pausiert", idle: "Bereit", off: "Aus", on: "Ein", buffering: "Pufferung" }
+};
+const displayState = (kind, value) => {
+  if (value == null || value === "") return "–";
+  if (value === "unknown") return T("Unbekannt");
+  if (value === "unavailable") return T("Nicht verfügbar");
+  const labels = MODE_LABELS[kind];
+  return labels && Object.hasOwn(labels, value) ? T(labels[value]) : String(value);
+};
