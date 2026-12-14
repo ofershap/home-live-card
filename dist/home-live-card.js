@@ -909,6 +909,18 @@ function scene(type, lit, pos, hasCover, uid) {
   return `<svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${T("Szene")}"><rect width="400" height="300" fill="url(#w${uid})"/>${wall}${win}${art}${floor}</svg>`;
 }
 
+// Keep the fixed navigation legible over every wallpaper or host theme.
+// Appended after the palette CSS so glass, Liquid and neon cannot override these pairings.
+const CSS_NAV_CONTRAST = `
+:host {--nav-surface:#17202E;--nav-ink:#F3F6FA;--nav-border:#8497AE;--nav-active:#A5DFFF;--nav-active-ink:#092333;--nav-focus:#FFD884}
+:host([nav-light]) {--nav-surface:#F7FAFC;--nav-ink:#202C3A;--nav-border:#64748B;--nav-active:#20577C;--nav-active-ink:#FFFFFF;--nav-focus:#20577C}
+.navw nav.nav {background:var(--nav-surface)!important;border-color:var(--nav-border)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;text-shadow:none}
+.navw .nav .nitem {color:var(--nav-ink)!important;text-shadow:none!important;border-radius:999px}
+.navw .nav .nitem.on {color:var(--nav-active-ink)!important;background:var(--nav-active)!important;font-weight:700}
+.navw .nav .nitem:focus-visible {outline:2px solid var(--nav-focus);outline-offset:2px}
+.navw .nav .ndot {display:none}
+`;
+
 class HausLiveCard extends HTMLElement {
   setConfig(c) {
     if (!c || !Array.isArray(c.rooms) || !c.rooms.length) {
@@ -1186,7 +1198,8 @@ class HausLiveCard extends HTMLElement {
     const ne = this._c.palette === "neon", gl = /^(glass|liquid)$/.test(this._c.palette), gr = !day && this._c.palette === "graphite", mk = ne ? "ne" : gl ? "gl" : day ? "day" : gr ? "gr" : "amber"; this._dayB = day;
     const pm = ne ? neMap : gl ? glAcc : day ? dayMap : gr ? grMap : (x) => x;
     if (gl) this.toggleAttribute("gln", !this._isDay()); else this.removeAttribute("gln");
-    if (mk !== this._dayOn) { this._dayOn = mk; this._styEl.textContent = ne ? neMap(CSS) + CSS_NE_X : gl ? glMap(CSS) + CSS_GR_X.replace(/:host\{[^}]*\}/, "") + CSS_GL_X : day ? dayMap(CSS) + CSS_DAY_X : gr ? grMap(CSS) + CSS_GR_X : CSS; this.toggleAttribute("day", day); this.style.background = ne ? "#12021E" : gl ? "" : day ? "#F2EBE2" : gr ? "#0E1014" : ""; }
+    this.toggleAttribute("nav-light", !ne && (gl ? this._isDay() : day));
+    if (mk !== this._dayOn) { this._dayOn = mk; this._styEl.textContent = (ne ? neMap(CSS) + CSS_NE_X : gl ? glMap(CSS) + CSS_GR_X.replace(/:host\{[^}]*\}/, "") + CSS_GL_X : day ? dayMap(CSS) + CSS_DAY_X : gr ? grMap(CSS) + CSS_GR_X : CSS) + CSS_NAV_CONTRAST; this.toggleAttribute("day", day); this.style.background = ne ? "#12021E" : gl ? "" : day ? "#F2EBE2" : gr ? "#0E1014" : ""; }
     const html = `${side}<div class="main">${body}</div>`;
     this._appEl.innerHTML = pm(html);
     this._dlgEl.innerHTML = pm(dlg);
